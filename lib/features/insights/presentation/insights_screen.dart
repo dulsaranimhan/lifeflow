@@ -97,7 +97,7 @@ class InsightsScreen extends ConsumerWidget {
         physics: const NeverScrollableScrollPhysics(),
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
-        childAspectRatio: 1.15,
+        childAspectRatio: 1.45,
         children: [
           _StatTile(
             key: const Key('stat_done'),
