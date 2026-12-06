@@ -173,7 +173,9 @@ class _RecommendationScreenState extends ConsumerState<RecommendationScreen> {
                 'focus on it.'
           : 'You have ${formatMinutes(free)} before you need to leave, and '
                 'this takes about ${formatMinutes(task.durationMin)} – it fits.',
-      if (_chosen == null)
+      if (_chosen == null && result.energyNote != null)
+        result.energyNote!
+      else if (_chosen == null)
         'Of everything that fits, it is the most urgent one.',
     ];
     return parts.join(' ');

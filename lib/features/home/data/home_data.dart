@@ -1,6 +1,7 @@
 import '../../../core/models/event.dart';
 import '../../../core/models/profile.dart';
 import '../../../core/models/task.dart';
+import '../../recommendation/engine/energy.dart';
 
 /// Everything the Home screen needs, loaded in one go.
 class HomeData {
@@ -22,6 +23,8 @@ class HomeData {
   int get bufferMin => profile?.travelBufferMin ?? 10;
 
   int get reminderLeadMin => profile?.reminderLeadMin ?? 15;
+
+  EnergyType get energyType => profile?.energyType ?? EnergyType.balanced;
 
   /// The first event today that has not started yet.
   Event? nextEvent(DateTime now) {

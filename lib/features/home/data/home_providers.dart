@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../services/travel_time_service.dart';
 import '../../auth/data/auth_providers.dart';
 import '../../recommendation/data/recommendation_providers.dart';
+import '../../recommendation/engine/energy.dart';
 import '../../recommendation/engine/recommendation_engine.dart';
 import '../../recommendation/engine/snooze.dart';
 import 'home_data.dart';
@@ -62,5 +63,6 @@ final homeRecommendationProvider = FutureProvider<RecommendationResult>((
     nextEvent: data.nextEvent(now),
     travelMin: travelMin,
     bufferMin: data.bufferMin,
+    energy: energyAt(data.energyType, now),
   );
 });
