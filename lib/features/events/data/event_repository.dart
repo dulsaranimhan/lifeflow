@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/models/event.dart';
+import '../domain/recurrence.dart';
 
 /// Create, read, update and delete the signed-in user's events.
 class EventRepository {
@@ -10,16 +11,10 @@ class EventRepository {
 
   static const _table = 'events';
 
-  /// Events starting in [from, to), ordered by start time.
-  Future<List<Event>> fetchBetween(DateTime from, DateTime to) async {
-    final rows = await _client
-        .from(_table)
-        .select()
-        .gte('start_time', from.toUtc().toIso8601String())
-        .lt('start_time', to.toUtc().toIso8601String())
-        .order('start_time', ascending: true);
-    return rows.map(Event.fromMap).toList();
-  }
+  /// Events (and weekly repeats) starting in [from, to), ordered by start
+  /// time.
+  Future<List<Event>> fetchBetween(DateTime from, DateTime to) =>
+      fetchEventsBetween(_client, from, to);
 
   Future<Event> create(Event event) async {
     final row = await _client
@@ -54,4 +49,26 @@ class EventRepository {
     if (id == null) throw ArgumentError('Event has not been saved yet');
     return id;
   }
+}
+
+/// Events and weekly repeats starting in [from, to), sorted by start time.
+///
+/// Loads one-off events in the range plus every weekly event that started
+/// before [to], then works out the weekly copies with [expandEvents].
+Future<List<Event>> fetchEventsBetween(
+  SupabaseClient client,
+  DateTime from,
+  DateTime to, {
+  String? userId,
+}) async {
+  var query = client.from('events').select();
+  if (userId != null) query = query.eq('user_id', userId);
+  final rows = await query
+      .lt('start_time', to.toUtc().toIso8601String())
+      .or(
+        'start_time.gte."${from.toUtc().toIso8601String()}",'
+        'repeat_weekly.is.true',
+      )
+      .order('start_time', ascending: true);
+  return expandEvents(rows.map(Event.fromMap).toList(), from, to);
 }
