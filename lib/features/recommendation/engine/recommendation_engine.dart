@@ -1,5 +1,6 @@
 import '../../../core/models/event.dart';
 import '../../../core/models/task.dart';
+import 'energy.dart';
 import 'reason_text.dart';
 import 'recommendation_result.dart';
 import 'task_filter.dart';
@@ -17,13 +18,16 @@ export 'recommendation_result.dart';
 /// 4. No pending tasks → [RecommendationKind.allClear].
 /// 5. Keep pending tasks that fit into freeMinutes; none fit →
 ///    [RecommendationKind.takeBreak].
-/// 6. Rank by deadline, priority, duration and suggest the best one.
+/// 6. Rank by deadline, priority, duration and suggest the best one. Tasks
+///    that are not urgent are ordered for the user's [energy]: important
+///    tasks in high-energy hours, light ones in low-energy hours.
 RecommendationResult recommend({
   required DateTime now,
   required List<Task> tasks,
   Event? nextEvent,
   int travelMin = 0,
   int bufferMin = 10,
+  EnergyLevel energy = EnergyLevel.medium,
 }) {
   DateTime? leaveTime;
   int? freeMinutes;
@@ -62,7 +66,11 @@ RecommendationResult recommend({
     );
   }
 
-  final ranked = rankTasks(feasibleTasks(pending, freeMinutes));
+  final ranked = rankTasksForEnergy(
+    feasibleTasks(pending, freeMinutes),
+    now: now,
+    energy: energy,
+  );
   if (ranked.isEmpty) {
     return RecommendationResult(
       kind: RecommendationKind.takeBreak,
@@ -85,5 +93,7 @@ RecommendationResult recommend({
     freeMinutes: freeMinutes,
     travelMin: travel,
     alternatives: ranked.skip(1).take(3).toList(),
+    energy: energy,
+    energyNote: isUrgent(best, now) ? null : energyReason(energy, best),
   );
 }

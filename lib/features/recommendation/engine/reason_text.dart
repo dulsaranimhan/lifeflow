@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/models/event.dart';
 import '../../../core/models/task.dart';
+import 'energy.dart';
 
 const _separator = ' · ';
 
@@ -52,6 +53,19 @@ String doTaskReason(Task task, DateTime now, int? freeMinutes) {
     describePriority(task.priority),
     free,
   ].join(_separator);
+}
+
+/// Sentence for "Why this helps" when energy shaped the pick, else null.
+String? energyReason(EnergyLevel energy, Task task) {
+  if (energy == EnergyLevel.high && task.priority == TaskPriority.high) {
+    return 'This is one of your high-energy hours, so it is a good time '
+        'for an important task.';
+  }
+  if (energy == EnergyLevel.low && task.durationMin <= lightTaskMaxMin) {
+    return 'Your energy is usually lower now, so a short, light task is '
+        'a good fit.';
+  }
+  return null;
 }
 
 /// Reason shown when the user should get ready to leave.
