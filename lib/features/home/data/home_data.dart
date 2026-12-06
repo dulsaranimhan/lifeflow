@@ -2,6 +2,7 @@ import '../../../core/models/event.dart';
 import '../../../core/models/profile.dart';
 import '../../../core/models/task.dart';
 import '../../recommendation/engine/energy.dart';
+import '../domain/day_progress.dart';
 
 /// Everything the Home screen needs, loaded in one go.
 class HomeData {
@@ -9,6 +10,7 @@ class HomeData {
     required this.profile,
     required this.pendingTasks,
     required this.eventsToday,
+    this.completedAt = const [],
   });
 
   /// May be null if the profile row has not been created yet.
@@ -17,6 +19,9 @@ class HomeData {
 
   /// Today's events ordered by start time.
   final List<Event> eventsToday;
+
+  /// When recent done tasks were finished (for the ring and the streak).
+  final List<DateTime> completedAt;
 
   String get name => profile?.name ?? '';
 
@@ -50,4 +55,9 @@ class HomeData {
       ..sort((a, b) => a.deadline!.compareTo(b.deadline!));
     return withDeadline.take(limit).toList();
   }
+
+  DayProgress progress(DateTime now) =>
+      todayProgress(pending: pendingTasks, completedAt: completedAt, now: now);
+
+  int streak(DateTime now) => currentStreak(completedAt, now);
 }

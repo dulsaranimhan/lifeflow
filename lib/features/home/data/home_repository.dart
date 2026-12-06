@@ -19,11 +19,13 @@ class HomeRepository {
       _profile(userId),
       _pendingTasks(userId),
       _eventsOn(userId, now),
+      _completedSince(userId, now.subtract(const Duration(days: 60))),
     ]);
     return HomeData(
       profile: results[0] as Profile?,
       pendingTasks: results[1] as List<Task>,
       eventsToday: results[2] as List<Event>,
+      completedAt: results[3] as List<DateTime>,
     );
   }
 
@@ -44,6 +46,21 @@ class HomeRepository {
         .eq('status', TaskStatus.pending.name)
         .order('deadline', ascending: true, nullsFirst: false);
     return rows.map(Task.fromMap).toList();
+  }
+
+  /// Finish times of tasks done since [from], for the streak.
+  Future<List<DateTime>> _completedSince(String userId, DateTime from) async {
+    final rows = await _client
+        .from('tasks')
+        .select('completed_at')
+        .eq('user_id', userId)
+        .eq('status', TaskStatus.done.name)
+        .gte('completed_at', from.toUtc().toIso8601String());
+    return [
+      for (final row in rows)
+        if (row['completed_at'] != null)
+          DateTime.parse(row['completed_at'] as String).toLocal(),
+    ];
   }
 
   Future<List<Event>> _eventsOn(String userId, DateTime day) {
