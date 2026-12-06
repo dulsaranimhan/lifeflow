@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/data/auth_providers.dart';
+import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
+import '../../features/auth/presentation/reset_password_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/events/presentation/event_form_screen.dart';
 import '../../features/events/presentation/location_picker_screen.dart';
@@ -27,6 +29,8 @@ abstract final class AppRoutes {
   static const welcome = '/welcome';
   static const login = '/login';
   static const register = '/register';
+  static const forgotPassword = '/forgot-password';
+  static const resetPassword = '/reset-password';
   static const home = '/home';
   static const tasks = '/tasks';
   static const newTask = '/task/new';
@@ -41,18 +45,32 @@ abstract final class AppRoutes {
   static const notifications = '/notifications';
 }
 
-const _publicRoutes = {AppRoutes.welcome, AppRoutes.login, AppRoutes.register};
+const _publicRoutes = {
+  AppRoutes.welcome,
+  AppRoutes.login,
+  AppRoutes.register,
+  AppRoutes.forgotPassword,
+};
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final auth = ref.watch(authRepositoryProvider);
   final refresh = _StreamListenable(auth.authStateChanges());
   ref.onDispose(refresh.dispose);
+  // Opening a reset email link signs the user in "in recovery".
+  final recovering = ValueNotifier(ref.read(passwordRecoveryProvider));
+  ref.listen(passwordRecoveryProvider, (_, value) => recovering.value = value);
+  ref.onDispose(recovering.dispose);
 
   final router = GoRouter(
     initialLocation: AppRoutes.home,
-    refreshListenable: refresh,
+    refreshListenable: Listenable.merge([refresh, recovering]),
     redirect: (context, state) {
       final loggedIn = auth.currentUser != null;
+      final onReset = state.matchedLocation == AppRoutes.resetPassword;
+      if (loggedIn && recovering.value) {
+        return onReset ? null : AppRoutes.resetPassword;
+      }
+      if (onReset) return loggedIn ? AppRoutes.home : AppRoutes.login;
       final onPublicRoute = _publicRoutes.contains(state.matchedLocation);
 
       if (!loggedIn && !onPublicRoute) return AppRoutes.welcome;
@@ -71,6 +89,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.register,
         builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        builder: (context, state) => ForgotPasswordScreen(
+          email: state.extra is String ? state.extra! as String : null,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.resetPassword,
+        builder: (context, state) => const ResetPasswordScreen(),
       ),
       GoRoute(
         path: AppRoutes.newTask,
