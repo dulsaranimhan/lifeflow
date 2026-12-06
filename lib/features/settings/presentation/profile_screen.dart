@@ -7,6 +7,8 @@ import '../../../core/widgets/soft_card.dart';
 import '../../../core/widgets/square_back_button.dart';
 import '../../auth/data/auth_providers.dart';
 import '../data/profile_providers.dart';
+import '../../recommendation/engine/energy.dart';
+import 'widgets/energy_picker_sheet.dart';
 import 'widgets/minutes_picker_sheet.dart';
 
 /// 10 – Profile and settings (S08).
@@ -71,6 +73,25 @@ class ProfileScreen extends ConsumerWidget {
           .read(profileActionsProvider)
           .save(profile.copyWith(travelBufferMin: minutes)),
       'Travel buffer set to $minutes min.',
+    );
+  }
+
+  Future<void> _editEnergy(BuildContext context, WidgetRef ref) async {
+    final profile = await ref.read(profileProvider.future);
+    if (profile == null || !context.mounted) return;
+    final type = await showEnergyPicker(context, current: profile.energyType);
+    if (type == null || !context.mounted) return;
+    await _save(
+      context,
+      ref,
+      () => ref
+          .read(profileActionsProvider)
+          .save(profile.copyWith(energyType: type)),
+      switch (type) {
+        EnergyType.morning => 'Got it! Big tasks go in your mornings.',
+        EnergyType.night => 'Got it! Big tasks go in your evenings.',
+        EnergyType.balanced => 'Got it! Tasks are ordered by deadline.',
+      },
     );
   }
 
@@ -149,8 +170,10 @@ class ProfileScreen extends ConsumerWidget {
             _SettingsTile(
               icon: Icons.eco_outlined,
               title: 'Energy & focus',
-              subtitle: 'Personalize your work style',
-              onTap: () => soon('Energy & focus'),
+              subtitle: profile == null
+                  ? 'Personalize your work style'
+                  : energyTypeLabel(profile.energyType),
+              onTap: () => _editEnergy(context, ref),
             ),
             const SizedBox(height: 12),
             FilledButton.icon(
