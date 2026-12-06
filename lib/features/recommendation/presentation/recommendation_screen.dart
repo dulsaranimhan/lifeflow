@@ -45,17 +45,13 @@ class _RecommendationScreenState extends ConsumerState<RecommendationScreen> {
     }
   }
 
-  /// Records "start" and opens the focus timer in place of this screen.
-  Future<void> _startFocus(Future<void> Function() record, Task task) async {
+  /// Opens the focus timer in place of this screen right away and records
+  /// "start" in the background, so a slow network doesn't hold the user up.
+  void _startFocus(Future<void> Function() record, Task task) {
     if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      await record();
-    } catch (_) {
+    record().catchError((Object _) {
       // The timer still works if the answer could not be saved.
-    }
-    if (!mounted) return;
-    setState(() => _busy = false);
+    });
     context.pushReplacement(AppRoutes.focus, extra: task);
   }
 
