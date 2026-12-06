@@ -59,6 +59,7 @@ List<TimelineItem> buildTimeline({
         subtitle: [
           formatMinutes(event.duration.inMinutes),
           if (event.locationName?.isNotEmpty ?? false) event.locationName!,
+          if (event.repeatWeekly) 'Weekly',
         ].join(' · '),
         event: event,
       ),
@@ -89,6 +90,21 @@ List<TimelineItem> buildTimeline({
 }
 
 /// Index of the row to highlight: the first item that has not finished yet.
+/// Rows whose event or task title (or event place) contains [query].
+/// A "Leave for" row stays with its event.
+List<TimelineItem> filterTimeline(List<TimelineItem> items, String query) {
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) return items;
+  bool has(String? text) => text?.toLowerCase().contains(q) ?? false;
+  return [
+    for (final item in items)
+      if (has(item.event?.title) ||
+          has(item.event?.locationName) ||
+          has(item.task?.title))
+        item,
+  ];
+}
+
 int? highlightIndex(List<TimelineItem> items, DateTime now) {
   for (var i = 0; i < items.length; i++) {
     final item = items[i];

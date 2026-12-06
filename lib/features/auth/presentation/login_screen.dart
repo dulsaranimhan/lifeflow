@@ -51,7 +51,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _forgotPassword() {
-    showAuthSnackBar(context, 'Password reset is coming soon.');
+    context.push(AppRoutes.forgotPassword, extra: _emailController.text.trim());
   }
 
   @override
