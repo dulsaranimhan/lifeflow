@@ -49,4 +49,26 @@ void main() {
     await tester.pump();
     expect(find.text('Plan travel time'), findsOneWidget);
   });
+
+  testWidgets('a saved map pin shows and can be removed', (tester) async {
+    final event = Event(
+      id: 'e1',
+      title: 'Lecture',
+      startTime: DateTime(2026, 11, 12, 10),
+      endTime: DateTime(2026, 11, 12, 11),
+      locationName: 'Faculty of Science',
+      lat: 5.9381,
+      lng: 80.5761,
+      considerTravel: true,
+    );
+    await tester.pumpWidget(_wrap(EventFormScreen(event: event)));
+    expect(find.text('Pinned on map'), findsOneWidget);
+    expect(find.text('Tell me when to leave'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('event_remove_pin')));
+    await tester.tap(find.byKey(const Key('event_remove_pin')));
+    await tester.pump();
+    expect(find.text('Pinned on map'), findsNothing);
+    expect(find.text('Pin it on the map for real travel time'), findsOneWidget);
+  });
 }
