@@ -4,7 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 
 /// Bar colour for charts: a darker amber that still reads on the light
 /// card (the brand yellow is too pale for thin marks).
-const chartBar = Color(0xFFD08C00);
+const chartBar = AppColors.progress;
 
 const _days = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const _dayNames = [

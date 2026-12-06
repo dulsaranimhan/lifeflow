@@ -31,4 +31,7 @@ abstract final class AppColors {
   static const Color lowBg = Color(0xFFF1F2F4);
   static const Color lowText = Color(0xFF6B7280);
   static const Color calm = Color(0xFF7BC8A4); // focus timer break
+  static const Color progress = Color(
+    0xFFD08C00,
+  ); // charts and rings (passes contrast)
 }
