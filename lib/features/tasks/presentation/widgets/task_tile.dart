@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/models/subtask.dart';
 import '../../../../core/models/task.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/task_list_filter.dart';
+import 'subtask_editor.dart';
 import 'task_style.dart';
 
 /// One row of the Tasks list (04_Tasks).
@@ -13,9 +15,13 @@ class TaskTile extends StatelessWidget {
     required this.now,
     this.onToggle,
     this.onTap,
+    this.steps = const [],
   });
 
   final Task task;
+
+  /// Checklist steps; a progress bar shows when there are any.
+  final List<Subtask> steps;
   final DateTime now;
   final VoidCallback? onToggle;
   final VoidCallback? onTap;
@@ -74,8 +80,24 @@ class TaskTile extends StatelessWidget {
                             color: AppColors.muted,
                           ),
                         ),
+                        if (steps.isNotEmpty) ...[
+                          const SizedBox(width: 10),
+                          Text(
+                            '${steps.where((x) => x.done).length}/${steps.length}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
+                    if (steps.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      SubtaskProgressBar(
+                        value: subtaskProgress(steps)!,
+                        height: 4,
+                      ),
+                    ],
                   ],
                 ),
               ),

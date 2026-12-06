@@ -171,6 +171,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                         ),
                         child: TaskTile(
                           task: task,
+                          steps: ref.watch(taskStepsProvider(task.id)),
                           now: now,
                           onToggle: () => _toggle(task),
                           onTap: () =>
