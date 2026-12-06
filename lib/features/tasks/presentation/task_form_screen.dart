@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/models/subtask.dart';
 import '../../../core/models/task.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/form_section.dart';
 import '../../../core/widgets/square_back_button.dart';
 import '../../auth/presentation/auth_form_helpers.dart';
 import '../data/task_providers.dart';
+import 'widgets/subtask_editor.dart';
 import 'widgets/task_style.dart';
 
 /// 05 – Add Task. Also used to edit an existing [task].
@@ -40,6 +42,11 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
   late TaskCategory _category;
   bool _saving = false;
 
+  /// Checklist steps as saved, and as edited on this screen.
+  List<Subtask> _savedSteps = const [];
+  List<Subtask> _steps = const [];
+  bool _stepsEdited = false;
+
   bool get _editing => widget.task != null;
 
   @override
@@ -54,6 +61,8 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
     _duration = t?.durationMin ?? 60;
     _priority = t?.priority ?? TaskPriority.low;
     _category = t?.category ?? TaskCategory.work;
+    _savedSteps = ref.read(taskStepsProvider(t?.id));
+    _steps = [..._savedSteps];
   }
 
   @override
@@ -119,7 +128,13 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
       notes: notes.isEmpty ? null : notes,
     );
     try {
-      await ref.read(taskActionsProvider).save(task);
+      await ref
+          .read(taskActionsProvider)
+          .save(
+            task,
+            steps: _stepsEdited ? _steps : null,
+            savedSteps: _savedSteps,
+          );
       if (mounted) context.pop();
     } catch (_) {
       if (mounted) {
@@ -133,6 +148,15 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Steps may finish loading after the screen opens.
+    ref.listen(taskStepsProvider(widget.task?.id), (_, next) {
+      if (!_stepsEdited) {
+        setState(() {
+          _savedSteps = next;
+          _steps = [...next];
+        });
+      }
+    });
     final durations = {...durationOptions, _duration}.toList()..sort();
 
     return Scaffold(
@@ -301,6 +325,17 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
                         borderSide: BorderSide.none,
                       ),
                     ),
+                  ),
+                ),
+                FormSection(
+                  icon: Icons.checklist_rounded,
+                  label: 'Steps (optional)',
+                  child: SubtaskEditor(
+                    steps: _steps,
+                    onChanged: (steps) => setState(() {
+                      _steps = steps;
+                      _stepsEdited = true;
+                    }),
                   ),
                 ),
                 const SizedBox(height: 8),
