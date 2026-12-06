@@ -12,6 +12,7 @@ import '../../features/auth/presentation/reset_password_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/events/presentation/event_form_screen.dart';
 import '../../features/events/presentation/location_picker_screen.dart';
+import '../../features/focus/presentation/focus_timer_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/insights/presentation/insights_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
@@ -42,6 +43,7 @@ abstract final class AppRoutes {
   static const insights = '/insights';
   static const profile = '/profile';
   static const recommendation = '/recommendation';
+  static const focus = '/focus';
   static const notifications = '/notifications';
 }
 
@@ -134,6 +136,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.recommendation,
         builder: (context, state) => const RecommendationScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.focus,
+        redirect: (context, state) =>
+            state.extra is Task ? null : AppRoutes.home,
+        builder: (context, state) =>
+            FocusTimerScreen(task: state.extra! as Task),
       ),
       GoRoute(
         path: AppRoutes.notifications,
