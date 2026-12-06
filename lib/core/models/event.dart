@@ -12,6 +12,9 @@ class Event {
     this.considerTravel = false,
     this.reminderMin = 15,
     this.notes,
+    this.repeatWeekly = false,
+    this.repeatUntil,
+    this.seriesStart,
   });
 
   final String? id;
@@ -30,6 +33,25 @@ class Event {
   final int reminderMin;
 
   final String? notes;
+
+  /// Happens every week on the same weekday and time.
+  final bool repeatWeekly;
+
+  /// Last day (inclusive, local date) of a weekly event; null = no end.
+  final DateTime? repeatUntil;
+
+  /// For one week's copy of a weekly event: the first event's start time.
+  /// Null for the stored event itself.
+  final DateTime? seriesStart;
+
+  /// True for a generated weekly copy (not the first event of the series).
+  bool get isRepeat => seriesStart != null && seriesStart != startTime;
+
+  /// Unique per occurrence, so weekly copies don't share reminders.
+  String get occurrenceKey {
+    final base = id ?? title;
+    return repeatWeekly ? '$base@${startTime.millisecondsSinceEpoch}' : base;
+  }
 
   bool get hasLocation => lat != null && lng != null;
 
@@ -52,6 +74,10 @@ class Event {
       considerTravel: (map['consider_travel'] as bool?) ?? false,
       reminderMin: (map['reminder_min'] as num?)?.toInt() ?? 15,
       notes: map['notes'] as String?,
+      repeatWeekly: (map['repeat_weekly'] as bool?) ?? false,
+      repeatUntil: map['repeat_until'] == null
+          ? null
+          : DateTime.parse(map['repeat_until'] as String),
     );
   }
 
@@ -68,6 +94,10 @@ class Event {
       'consider_travel': considerTravel,
       'reminder_min': reminderMin,
       'notes': notes,
+      'repeat_weekly': repeatWeekly,
+      'repeat_until': repeatWeekly && repeatUntil != null
+          ? _dateOnly(repeatUntil!)
+          : null,
     };
   }
 
@@ -81,6 +111,9 @@ class Event {
     bool? considerTravel,
     int? reminderMin,
     String? notes,
+    bool? repeatWeekly,
+    DateTime? repeatUntil,
+    DateTime? seriesStart,
   }) {
     return Event(
       id: id,
@@ -94,6 +127,14 @@ class Event {
       considerTravel: considerTravel ?? this.considerTravel,
       reminderMin: reminderMin ?? this.reminderMin,
       notes: notes ?? this.notes,
+      repeatWeekly: repeatWeekly ?? this.repeatWeekly,
+      repeatUntil: repeatUntil ?? this.repeatUntil,
+      seriesStart: seriesStart ?? this.seriesStart,
     );
   }
 }
+
+String _dateOnly(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-'
+    '${d.month.toString().padLeft(2, '0')}-'
+    '${d.day.toString().padLeft(2, '0')}';

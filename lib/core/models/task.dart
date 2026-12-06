@@ -17,6 +17,7 @@ class Task {
     this.reminderOn = true,
     this.category = TaskCategory.personal,
     this.notes,
+    this.completedAt,
   });
 
   /// Null until the row is inserted.
@@ -32,6 +33,10 @@ class Task {
   final bool reminderOn;
   final TaskCategory category;
   final String? notes;
+
+  /// When the task was marked done (null while pending). Written only by
+  /// `TaskRepository.setStatus`, so it is not part of [toMap].
+  final DateTime? completedAt;
 
   bool get isDone => status == TaskStatus.done;
 
@@ -55,6 +60,9 @@ class Task {
         (map['category'] as String?) ?? TaskCategory.personal.name,
       ),
       notes: map['notes'] as String?,
+      completedAt: map['completed_at'] == null
+          ? null
+          : DateTime.parse(map['completed_at'] as String).toLocal(),
     );
   }
 
@@ -95,6 +103,7 @@ class Task {
       reminderOn: reminderOn ?? this.reminderOn,
       category: category ?? this.category,
       notes: notes ?? this.notes,
+      completedAt: completedAt,
     );
   }
 }

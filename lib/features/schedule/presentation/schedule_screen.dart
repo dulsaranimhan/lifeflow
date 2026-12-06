@@ -50,7 +50,10 @@ class ScheduleScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final day = ref.watch(selectedDayProvider);
-    final timeline = ref.watch(dayTimelineProvider(day));
+    final query = ref.watch(scheduleSearchProvider);
+    final timeline = ref
+        .watch(dayTimelineProvider(day))
+        .whenData((items) => filterTimeline(items, query));
     final busy = ref.watch(busyDaysProvider(day));
     final highlight = isSameDay(day, DateTime.now())
         ? highlightIndex(timeline.value ?? const [], DateTime.now())
@@ -114,13 +117,25 @@ class ScheduleScreen extends ConsumerWidget {
                 busyDays: busy,
                 onSelect: ref.read(selectedDayProvider.notifier).select,
               ),
+              const SizedBox(height: 16),
+              TextField(
+                key: const Key('schedule_search'),
+                onChanged: ref.read(scheduleSearchProvider.notifier).set,
+                textInputAction: TextInputAction.search,
+                decoration: const InputDecoration(
+                  hintText: 'Search events and tasks...',
+                  prefixIcon: Icon(Icons.search, color: AppColors.muted),
+                  contentPadding: EdgeInsets.symmetric(vertical: 16),
+                ),
+              ),
               const SizedBox(height: 24),
               ...switch (timeline) {
                 AsyncData(:final value) when value.isEmpty => [
                   _Empty(
-                    text:
-                        'Nothing planned for this day.\n'
-                        'Tap + to add an event.',
+                    text: query.trim().isNotEmpty
+                        ? 'Nothing on this day matches your search.'
+                        : 'Nothing planned for this day.\n'
+                              'Tap + to add an event.',
                   ),
                 ],
                 AsyncData(:final value) => [

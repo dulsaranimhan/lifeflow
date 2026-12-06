@@ -71,7 +71,7 @@ List<PlannedReminder> planReminders({
 
   for (final event in events) {
     add(
-      'event:${event.id ?? event.title}',
+      'event:${event.occurrenceKey}',
       event.startTime.subtract(Duration(minutes: event.reminderMin)),
       '📅 ${event.title}',
       'Starts at ${formatClock(event.startTime)}'
@@ -85,7 +85,7 @@ List<PlannedReminder> planReminders({
         bufferMin: bufferMin,
       );
       add(
-        'leave:${event.id ?? event.title}',
+        'leave:${event.occurrenceKey}',
         leave,
         '🚶 Time to leave',
         'Leave now for ${event.title} – $travel min travel.',

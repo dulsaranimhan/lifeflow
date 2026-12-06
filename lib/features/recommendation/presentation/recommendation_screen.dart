@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/models/task.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/soft_card.dart';
 import '../../../core/widgets/square_back_button.dart';
@@ -42,6 +43,16 @@ class _RecommendationScreenState extends ConsumerState<RecommendationScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Opens the focus timer in place of this screen right away and records
+  /// "start" in the background, so a slow network doesn't hold the user up.
+  void _startFocus(Future<void> Function() record, Task task) {
+    if (_busy) return;
+    record().catchError((Object _) {
+      // The timer still works if the answer could not be saved.
+    });
+    context.pushReplacement(AppRoutes.focus, extra: task);
   }
 
   @override
@@ -188,10 +199,7 @@ class _RecommendationScreenState extends ConsumerState<RecommendationScreen> {
           key: const Key('recommendation_start'),
           onPressed: _busy
               ? null
-              : () => _respond(
-                  () => actions.start(result, task),
-                  "Let's go! Focus on “${task.title}”.",
-                ),
+              : () => _startFocus(() => actions.start(result, task), task),
           child: const Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
