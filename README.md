@@ -25,6 +25,7 @@ In the Supabase dashboard open **SQL Editor** and run each file **in order**:
 5. `supabase/migrations/0005_recurring_events.sql` – weekly repeating events
 6. `supabase/migrations/0006_focus_sessions.sql` – focus timer minutes
 7. `supabase/migrations/0007_task_completed_at.sql` – when tasks were done (Insights)
+8. `supabase/migrations/0008_profile_energy.sql` – morning person / night owl
 
 > Tip: while developing you can turn off **Authentication → Providers → Email →
 > Confirm email** so new accounts can log in straight away.
