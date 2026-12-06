@@ -59,6 +59,7 @@ List<TimelineItem> buildTimeline({
         subtitle: [
           formatMinutes(event.duration.inMinutes),
           if (event.locationName?.isNotEmpty ?? false) event.locationName!,
+          if (event.repeatWeekly) 'Weekly',
         ].join(' · '),
         event: event,
       ),
