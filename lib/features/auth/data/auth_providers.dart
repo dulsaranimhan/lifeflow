@@ -17,3 +17,31 @@ final currentUserProvider = Provider<User?>((ref) {
   ref.watch(authStateProvider);
   return ref.watch(authRepositoryProvider).currentUser;
 });
+
+/// True after the user opened a password reset link, until they choose a
+/// new password. The router keeps them on the reset screen meanwhile.
+final passwordRecoveryProvider = NotifierProvider<PasswordRecovery, bool>(
+  PasswordRecovery.new,
+);
+
+class PasswordRecovery extends Notifier<bool> {
+  @override
+  bool build() {
+    final sub = ref.watch(authRepositoryProvider).authStateChanges().listen((
+      auth,
+    ) {
+      switch (auth.event) {
+        case AuthChangeEvent.passwordRecovery:
+          state = true;
+        case AuthChangeEvent.signedOut:
+          state = false;
+        default:
+          break;
+      }
+    });
+    ref.onDispose(sub.cancel);
+    return false;
+  }
+
+  void finish() => state = false;
+}

@@ -1,5 +1,9 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Where the password reset email link opens the app. Add this to
+/// Supabase > Authentication > URL Configuration > Redirect URLs.
+const passwordResetRedirect = 'lk.ac.ruh.lifeflow://reset-password';
+
 /// Thin wrapper around Supabase Auth used by the rest of the app.
 class AuthRepository {
   AuthRepository(this._auth);
@@ -29,6 +33,19 @@ class AuthRepository {
     required String password,
   }) {
     return _auth.signInWithPassword(email: email.trim(), password: password);
+  }
+
+  /// Emails a link that opens the app on the new-password screen.
+  Future<void> sendPasswordReset(String email) {
+    return _auth.resetPasswordForEmail(
+      email.trim(),
+      redirectTo: passwordResetRedirect,
+    );
+  }
+
+  /// Sets a new password for the signed-in (or recovering) user.
+  Future<void> updatePassword(String password) {
+    return _auth.updateUser(UserAttributes(password: password));
   }
 
   Future<void> signOut() => _auth.signOut();

@@ -67,4 +67,23 @@ void main() {
     expect(highlightIndex(items, DateTime(2026, 11, 12, 16)), 3);
     expect(highlightIndex(items, DateTime(2026, 11, 13)), isNull);
   });
+
+  group('filterTimeline', () {
+    test('keeps everything for an empty search', () {
+      expect(filterTimeline(build(), '  '), hasLength(4));
+    });
+
+    test('matches titles and keeps the leave row with its event', () {
+      expect(filterTimeline(build(), 'lect').map((i) => i.title), [
+        'Leave for Lecture',
+        'Lecture',
+      ]);
+      expect(filterTimeline(build(), 'REPORT').single.title, 'Report');
+    });
+
+    test('matches the event place', () {
+      expect(filterTimeline(build(), 'faculty'), hasLength(2));
+      expect(filterTimeline(build(), 'gym'), isEmpty);
+    });
+  });
 }

@@ -21,9 +21,23 @@ In the Supabase dashboard open **SQL Editor** and run each file **in order**:
 1. `supabase/migrations/0001_tables.sql` – tables
 2. `supabase/migrations/0002_rls.sql` – Row Level Security policies
 3. `supabase/migrations/0003_profile_trigger.sql` – creates a profile on sign-up
+4. `supabase/migrations/0004_task_category_notes.sql` – task category and notes
+5. `supabase/migrations/0005_recurring_events.sql` – weekly repeating events
+6. `supabase/migrations/0006_focus_sessions.sql` – focus timer minutes
 
 > Tip: while developing you can turn off **Authentication → Providers → Email →
 > Confirm email** so new accounts can log in straight away.
+
+### Password reset link
+
+In **Authentication → URL Configuration → Redirect URLs** add:
+
+```
+lk.ac.ruh.lifeflow://reset-password
+```
+
+"Forgot password?" emails a link to this address. Opening it on the phone
+brings the user to the "Choose a new password" screen.
 
 ### Optional: demo data
 
@@ -55,6 +69,21 @@ Checks before committing:
 flutter analyze
 flutter test
 ```
+
+## Maps and travel time
+
+Maps, place search and travel time use free OpenStreetMap services, so there
+is no API key:
+
+- **Map tiles** – `tile.openstreetmap.org` (attribution shown on the map)
+- **Place search** – Nominatim; it only searches when the user presses
+  search (no search-as-you-type) and at most once a second
+- **Travel time** – the public OSRM server (driving time from the phone's
+  location to the event's map pin), cached for 15 minutes
+
+If the phone's location or the server is not available, or the event has no
+map pin, LifeFlow falls back to 20 minutes of travel. All requests send a
+`LifeFlow/1.0` User-Agent as the usage policies ask.
 
 ## Project structure
 

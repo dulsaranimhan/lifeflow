@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/geo/geo_point.dart';
 import '../../../core/models/event.dart';
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/square_back_button.dart';
+import '../../../services/place_search_service.dart';
 import '../../auth/presentation/auth_form_helpers.dart';
 import '../data/event_providers.dart';
 
@@ -34,8 +37,14 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
   late TimeOfDay _end;
   late int _reminder;
   late bool _considerTravel;
+  late bool _repeatWeekly;
+  DateTime? _repeatUntil;
+  String? _untilError;
   bool _saving = false;
   String? _timeError;
+
+  /// Map point for the location, set with the map picker.
+  GeoPoint? _point;
 
   bool get _editing => widget.event != null;
 
@@ -47,8 +56,13 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
     _location = TextEditingController(text: e?.locationName ?? '');
     _notes = TextEditingController(text: e?.notes ?? '');
     _location.addListener(() => setState(() {}));
+    if (e != null && e.lat != null && e.lng != null) {
+      _point = GeoPoint(e.lat!, e.lng!);
+    }
     if (e != null) {
-      _date = DateTime(e.startTime.year, e.startTime.month, e.startTime.day);
+      // A weekly copy edits the whole series, starting from its first day.
+      final first = e.seriesStart ?? e.startTime;
+      _date = DateTime(first.year, first.month, first.day);
       _start = TimeOfDay.fromDateTime(e.startTime);
       _end = TimeOfDay.fromDateTime(e.endTime);
     } else {
@@ -61,6 +75,8 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
     }
     _reminder = e?.reminderMin ?? 10;
     _considerTravel = e?.considerTravel ?? true;
+    _repeatWeekly = e?.repeatWeekly ?? false;
+    _repeatUntil = e?.repeatUntil;
   }
 
   @override
@@ -105,15 +121,55 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
     });
   }
 
+  Future<void> _pickOnMap() async {
+    final point = _point;
+    final place = await context.push<Place>(
+      AppRoutes.pickLocation,
+      extra: point == null
+          ? null
+          : Place(
+              name: _location.text.trim().isEmpty
+                  ? 'Event location'
+                  : _location.text.trim(),
+              point: point,
+            ),
+    );
+    if (place == null || !mounted) return;
+    setState(() {
+      _point = place.point;
+      _location.text = place.name;
+    });
+  }
+
+  Future<void> _pickUntil() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _repeatUntil ?? _date.add(const Duration(days: 7 * 14)),
+      firstDate: _date,
+      lastDate: DateTime(_date.year + 2, _date.month, _date.day),
+      helpText: 'Repeat until',
+    );
+    if (picked != null) {
+      setState(() {
+        _repeatUntil = picked;
+        _untilError = null;
+      });
+    }
+  }
+
   Future<void> _save() async {
     final validForm = _formKey.currentState!.validate();
     final startTime = _at(_start);
     final endTime = _at(_end);
     final validTimes = endTime.isAfter(startTime);
-    setState(
-      () => _timeError = validTimes ? null : 'End time must be after start',
-    );
-    if (_saving || !validForm || !validTimes) return;
+    final until = _repeatUntil;
+    final validUntil =
+        !_repeatWeekly || until == null || !until.isBefore(_date);
+    setState(() {
+      _timeError = validTimes ? null : 'End time must be after start';
+      _untilError = validUntil ? null : 'Must be on or after the first day';
+    });
+    if (_saving || !validForm || !validTimes || !validUntil) return;
 
     FocusScope.of(context).unfocus();
     setState(() => _saving = true);
@@ -127,12 +183,14 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
       startTime: startTime,
       endTime: endTime,
       locationName: location.isEmpty ? null : location,
-      // Coordinates are kept only if the place name did not change.
-      lat: location == base?.locationName ? base?.lat : null,
-      lng: location == base?.locationName ? base?.lng : null,
+      // The map pin goes with the place name; no name, no pin.
+      lat: location.isEmpty ? null : _point?.lat,
+      lng: location.isEmpty ? null : _point?.lng,
       considerTravel: location.isNotEmpty && _considerTravel,
       reminderMin: _reminder,
       notes: notes.isEmpty ? null : notes,
+      repeatWeekly: _repeatWeekly,
+      repeatUntil: _repeatWeekly ? _repeatUntil : null,
     );
     try {
       await ref.read(eventActionsProvider).save(event);
@@ -227,10 +285,28 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                 _FieldRow(
                   icon: Icons.location_on_outlined,
                   label: 'Location',
-                  child: _InlineField(
-                    fieldKey: const Key('event_location'),
-                    controller: _location,
-                    hint: 'e.g. Faculty of Science, Library, Zoom',
+                  trailing: IconButton(
+                    key: const Key('event_pick_map'),
+                    tooltip: 'Pick on map',
+                    onPressed: _pickOnMap,
+                    icon: Icon(
+                      _point != null ? Icons.map : Icons.map_outlined,
+                      color: _point != null ? AppColors.amber : AppColors.ink,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _InlineField(
+                        fieldKey: const Key('event_location'),
+                        controller: _location,
+                        hint: 'e.g. Faculty of Science, Library, Zoom',
+                      ),
+                      if (_point != null && _location.text.trim().isNotEmpty)
+                        _PinnedChip(
+                          onRemove: () => setState(() => _point = null),
+                        ),
+                    ],
                   ),
                 ),
                 if (_location.text.trim().isNotEmpty)
@@ -242,7 +318,64 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
                       activeTrackColor: AppColors.yellow,
                       onChanged: (v) => setState(() => _considerTravel = v),
                     ),
-                    child: const _Value('Tell me when to leave'),
+                    child: _Value(
+                      _point != null
+                          ? 'Tell me when to leave'
+                          : 'Pin it on the map for real travel time',
+                    ),
+                  ),
+                _FieldRow(
+                  icon: Icons.repeat,
+                  label: 'Repeat weekly',
+                  trailing: Switch(
+                    key: const Key('event_repeat'),
+                    value: _repeatWeekly,
+                    activeTrackColor: AppColors.yellow,
+                    onChanged: (v) => setState(() {
+                      _repeatWeekly = v;
+                      _untilError = null;
+                    }),
+                  ),
+                  child: _Value(
+                    _repeatWeekly
+                        ? 'Every ${DateFormat('EEEE').format(_date)}'
+                        : 'Lectures, labs, gym...',
+                  ),
+                ),
+                if (_repeatWeekly)
+                  _FieldRow(
+                    icon: Icons.event_repeat,
+                    label: 'Until',
+                    onTap: _pickUntil,
+                    error: _untilError,
+                    trailing: _repeatUntil == null
+                        ? null
+                        : IconButton(
+                            tooltip: 'No end date',
+                            icon: const Icon(
+                              Icons.close,
+                              color: AppColors.muted,
+                            ),
+                            onPressed: () => setState(() {
+                              _repeatUntil = null;
+                              _untilError = null;
+                            }),
+                          ),
+                    child: _Value(
+                      _repeatUntil == null
+                          ? 'No end date'
+                          : DateFormat('EEE, d MMM y').format(_repeatUntil!),
+                    ),
+                  ),
+                if (widget.event?.repeatWeekly ?? false)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+                    child: Text(
+                      'Changes apply to every week of this event.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: AppColors.muted,
+                      ),
+                    ),
                   ),
                 _FieldRow(
                   icon: Icons.notifications_none_rounded,
@@ -365,6 +498,38 @@ class _FieldRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "Pinned on map" note with a button to remove the pin.
+class _PinnedChip extends StatelessWidget {
+  const _PinnedChip({required this.onRemove});
+
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const Icon(Icons.push_pin, size: 14, color: AppColors.amber),
+        const SizedBox(width: 4),
+        Text(
+          'Pinned on map',
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: AppColors.muted),
+        ),
+        const SizedBox(width: 4),
+        InkWell(
+          key: const Key('event_remove_pin'),
+          onTap: onRemove,
+          customBorder: const CircleBorder(),
+          child: const Padding(
+            padding: EdgeInsets.all(4),
+            child: Icon(Icons.close, size: 14, color: AppColors.muted),
+          ),
+        ),
+      ],
     );
   }
 }
