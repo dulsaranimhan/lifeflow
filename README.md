@@ -23,6 +23,7 @@ In the Supabase dashboard open **SQL Editor** and run each file **in order**:
 3. `supabase/migrations/0003_profile_trigger.sql` – creates a profile on sign-up
 4. `supabase/migrations/0004_task_category_notes.sql` – task category and notes
 5. `supabase/migrations/0005_recurring_events.sql` – weekly repeating events
+6. `supabase/migrations/0006_focus_sessions.sql` – focus timer minutes
 
 > Tip: while developing you can turn off **Authentication → Providers → Email →
 > Confirm email** so new accounts can log in straight away.
