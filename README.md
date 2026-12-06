@@ -25,6 +25,17 @@ In the Supabase dashboard open **SQL Editor** and run each file **in order**:
 > Tip: while developing you can turn off **Authentication → Providers → Email →
 > Confirm email** so new accounts can log in straight away.
 
+### Password reset link
+
+In **Authentication → URL Configuration → Redirect URLs** add:
+
+```
+lk.ac.ruh.lifeflow://reset-password
+```
+
+"Forgot password?" emails a link to this address. Opening it on the phone
+brings the user to the "Choose a new password" screen.
+
 ### Optional: demo data
 
 To try the Home screen before the Tasks and Events screens are built, register
