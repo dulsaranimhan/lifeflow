@@ -9,6 +9,7 @@ import '../../auth/data/auth_providers.dart';
 import '../../tasks/data/task_providers.dart';
 import '../data/home_data.dart';
 import '../data/home_providers.dart';
+import 'widgets/day_progress_card.dart';
 import 'widgets/greeting_header.dart';
 import 'widgets/next_action_card.dart';
 import 'widgets/priority_tasks_card.dart';
@@ -109,6 +110,8 @@ class _HomeContent extends ConsumerWidget {
           bufferMin: data.bufferMin,
           onOpen: (event) => context.push(AppRoutes.editEvent, extra: event),
         ),
+        const SizedBox(height: 18),
+        DayProgressCard(progress: data.progress(now), streak: data.streak(now)),
         const SizedBox(height: 18),
         PriorityTasksCard(
           tasks: data.pendingTasks,
