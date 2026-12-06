@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lifeflow/core/models/profile.dart';
 import 'package:lifeflow/core/theme/app_theme.dart';
 import 'package:lifeflow/features/auth/data/auth_providers.dart';
+import 'package:lifeflow/features/recommendation/engine/energy.dart';
 import 'package:lifeflow/features/settings/data/profile_providers.dart';
 import 'package:lifeflow/features/settings/presentation/profile_screen.dart';
 
@@ -19,6 +20,7 @@ void main() {
               name: 'Dulsara Nimhan',
               travelBufferMin: 15,
               reminderLeadMin: 30,
+              energyType: EnergyType.morning,
             ),
           ),
         ],
@@ -37,5 +39,6 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Log out'), findsOneWidget);
+    expect(find.text('Morning person'), findsOneWidget);
   });
 }

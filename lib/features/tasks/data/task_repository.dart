@@ -47,11 +47,13 @@ class TaskRepository {
   }
 
   Future<void> setStatus(Task task, TaskStatus status) async {
+    final now = DateTime.now().toUtc().toIso8601String();
     await _client
         .from(_table)
         .update({
           'status': status.name,
-          'updated_at': DateTime.now().toUtc().toIso8601String(),
+          'updated_at': now,
+          'completed_at': status == TaskStatus.done ? now : null,
         })
         .eq('id', _requireId(task));
   }

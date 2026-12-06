@@ -22,6 +22,18 @@ class SelectedDay extends Notifier<DateTime> {
   void select(DateTime day) => state = DateTime(day.year, day.month, day.day);
 }
 
+/// Text typed in the Calendar search box.
+final scheduleSearchProvider = NotifierProvider<ScheduleSearch, String>(
+  ScheduleSearch.new,
+);
+
+class ScheduleSearch extends Notifier<String> {
+  @override
+  String build() => '';
+
+  void set(String query) => state = query;
+}
+
 /// Timeline rows for one day (events, leave-by rows and tasks due).
 final dayTimelineProvider = FutureProvider.family<List<TimelineItem>, DateTime>(
   (ref, day) async {

@@ -1,5 +1,6 @@
 import '../../../core/models/event.dart';
 import '../../../core/models/task.dart';
+import 'energy.dart';
 
 /// What the engine suggests the user should do right now.
 enum RecommendationKind {
@@ -27,6 +28,8 @@ class RecommendationResult {
     this.freeMinutes,
     this.travelMin = 0,
     this.alternatives = const [],
+    this.energy = EnergyLevel.medium,
+    this.energyNote,
   });
 
   final RecommendationKind kind;
@@ -52,4 +55,10 @@ class RecommendationResult {
 
   /// The next best tasks after [task] (at most 3).
   final List<Task> alternatives;
+
+  /// The user's energy right now (from their Energy & focus setting).
+  final EnergyLevel energy;
+
+  /// Why energy made this task a good pick, when it did.
+  final String? energyNote;
 }
