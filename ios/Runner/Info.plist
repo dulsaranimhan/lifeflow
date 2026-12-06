@@ -68,5 +68,18 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>LifeFlow uses your location to work out how long it takes to reach your events.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>lk.ac.ruh.lifeflow</string>
+			</array>
+		</dict>
+	</array>
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
 </dict>
 </plist>
