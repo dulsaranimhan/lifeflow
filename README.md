@@ -56,6 +56,21 @@ flutter analyze
 flutter test
 ```
 
+## Maps and travel time
+
+Maps, place search and travel time use free OpenStreetMap services, so there
+is no API key:
+
+- **Map tiles** – `tile.openstreetmap.org` (attribution shown on the map)
+- **Place search** – Nominatim; it only searches when the user presses
+  search (no search-as-you-type) and at most once a second
+- **Travel time** – the public OSRM server (driving time from the phone's
+  location to the event's map pin), cached for 15 minutes
+
+If the phone's location or the server is not available, or the event has no
+map pin, LifeFlow falls back to 20 minutes of travel. All requests send a
+`LifeFlow/1.0` User-Agent as the usage policies ask.
+
 ## Project structure
 
 ```
