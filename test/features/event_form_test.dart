@@ -71,4 +71,35 @@ void main() {
     expect(find.text('Pinned on map'), findsNothing);
     expect(find.text('Pin it on the map for real travel time'), findsOneWidget);
   });
+
+  testWidgets('weekly repeat shows the until row', (tester) async {
+    await tester.pumpWidget(_wrap(const EventFormScreen()));
+    final repeat = find.byKey(const Key('event_repeat'));
+    await tester.ensureVisible(repeat);
+    expect(find.text('Until'), findsNothing);
+    await tester.tap(repeat);
+    await tester.pump();
+    expect(find.text('Until'), findsOneWidget);
+    expect(find.text('No end date'), findsOneWidget);
+    expect(find.textContaining('Every '), findsOneWidget);
+  });
+
+  testWidgets('editing a weekly copy starts from the first week', (
+    tester,
+  ) async {
+    final copy = Event(
+      id: 'lec',
+      title: 'Lecture',
+      startTime: DateTime(2026, 12, 7, 10),
+      endTime: DateTime(2026, 12, 7, 12),
+      repeatWeekly: true,
+      seriesStart: DateTime(2026, 11, 2, 10),
+    );
+    await tester.pumpWidget(_wrap(EventFormScreen(event: copy)));
+    expect(find.text('Mon, 2 Nov 2026'), findsOneWidget);
+    expect(
+      find.text('Changes apply to every week of this event.'),
+      findsOneWidget,
+    );
+  });
 }
