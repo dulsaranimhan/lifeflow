@@ -21,6 +21,8 @@ In the Supabase dashboard open **SQL Editor** and run each file **in order**:
 1. `supabase/migrations/0001_tables.sql` – tables
 2. `supabase/migrations/0002_rls.sql` – Row Level Security policies
 3. `supabase/migrations/0003_profile_trigger.sql` – creates a profile on sign-up
+4. `supabase/migrations/0004_task_category_notes.sql` – task category and notes
+5. `supabase/migrations/0005_recurring_events.sql` – weekly repeating events
 
 > Tip: while developing you can turn off **Authentication → Providers → Email →
 > Confirm email** so new accounts can log in straight away.
